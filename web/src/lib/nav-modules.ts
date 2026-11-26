@@ -18,11 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { QueryClient } from '@tanstack/react-query'
 
+import { isHttpUrl } from '@/lib/content-format'
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 export type ModuleAccess = { enabled: boolean; requireAuth: boolean }
 
 export type HeaderNavModule = 'rankings' | 'pricing'
+
+export type CustomHeaderLink = { title: string; url: string }
 
 export type HeaderNavModules = {
   home: boolean
@@ -31,7 +34,8 @@ export type HeaderNavModules = {
   rankings: ModuleAccess
   docs: boolean
   about: boolean
-  [key: string]: boolean | ModuleAccess
+  customLink?: CustomHeaderLink
+  [key: string]: boolean | ModuleAccess | CustomHeaderLink | undefined
 }
 
 const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
@@ -106,12 +110,28 @@ function parseHeaderNavRecord(raw: unknown): Record<string, unknown> | null {
   }
 }
 
+export function parseCustomHeaderLink(
+  raw: unknown
+): CustomHeaderLink | undefined {
+  if (!raw || typeof raw !== 'object') return
+
+  const { title, url } = raw as Record<string, unknown>
+  if (typeof title !== 'string' || typeof url !== 'string') return
+  if (!title.trim() || !isHttpUrl(url.trim())) return
+
+  return { title: title.trim(), url: url.trim() }
+}
+
 export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
   const result = cloneHeaderNavDefaults()
   const parsed = parseHeaderNavRecord(raw)
   if (!parsed) return result
 
   Object.entries(parsed).forEach(([key, value]) => {
+    if (key === 'customLink') {
+      result.customLink = parseCustomHeaderLink(value)
+      return
+    }
     if (key === 'pricing') {
       result.pricing = parseAccess(value, result.pricing)
       return

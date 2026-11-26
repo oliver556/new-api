@@ -27,10 +27,13 @@ import {
   FormControl,
   FormDescription,
   FormField,
+  FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { isHttpUrl } from '@/lib/content-format'
 
 import {
   SettingsControlChildren,
@@ -48,16 +51,36 @@ import {
   serializeHeaderNavModules,
 } from './config'
 
-const headerNavSchema = z.object({
-  home: z.boolean(),
-  console: z.boolean(),
-  pricingEnabled: z.boolean(),
-  pricingRequireAuth: z.boolean(),
-  rankingsEnabled: z.boolean(),
-  rankingsRequireAuth: z.boolean(),
-  docs: z.boolean(),
-  about: z.boolean(),
-})
+const headerNavSchema = z
+  .object({
+    home: z.boolean(),
+    console: z.boolean(),
+    pricingEnabled: z.boolean(),
+    pricingRequireAuth: z.boolean(),
+    rankingsEnabled: z.boolean(),
+    rankingsRequireAuth: z.boolean(),
+    docs: z.boolean(),
+    about: z.boolean(),
+    customLinkTitle: z.string().trim(),
+    customLinkUrl: z.string().trim(),
+  })
+  .superRefine((values, context) => {
+    if (!values.customLinkTitle && !values.customLinkUrl) return
+    if (!values.customLinkTitle) {
+      context.addIssue({
+        code: 'custom',
+        path: ['customLinkTitle'],
+        message: 'Required',
+      })
+    }
+    if (!isHttpUrl(values.customLinkUrl)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['customLinkUrl'],
+        message: 'Provide a valid URL starting with http:// or https://',
+      })
+    }
+  })
 
 type HeaderNavFormValues = z.infer<typeof headerNavSchema>
 
@@ -95,6 +118,8 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.about === undefined
       ? HEADER_NAV_DEFAULT.about
       : Boolean(config.about),
+  customLinkTitle: config.customLink?.title ?? '',
+  customLinkUrl: config.customLink?.url ?? '',
 })
 
 export function HeaderNavigationSection({
@@ -121,6 +146,9 @@ export function HeaderNavigationSection({
       console: values.console,
       docs: values.docs,
       about: values.about,
+      customLink: values.customLinkTitle
+        ? { title: values.customLinkTitle, url: values.customLinkUrl }
+        : undefined,
       pricing: {
         ...(config.pricing ?? HEADER_NAV_DEFAULT.pricing),
         enabled: values.pricingEnabled,
@@ -149,7 +177,7 @@ export function HeaderNavigationSection({
   }
 
   const simpleModules: Array<{
-    key: keyof HeaderNavFormValues
+    key: 'home' | 'console' | 'docs' | 'about'
     title: string
     description: string
   }> = [
@@ -176,8 +204,8 @@ export function HeaderNavigationSection({
   ]
 
   const accessModules: Array<{
-    enabledKey: keyof HeaderNavFormValues
-    requireAuthKey: keyof HeaderNavFormValues
+    enabledKey: 'pricingEnabled' | 'rankingsEnabled'
+    requireAuthKey: 'pricingRequireAuth' | 'rankingsRequireAuth'
     requireAuthDependsOn: 'pricingEnabled' | 'rankingsEnabled'
     title: string
     description: string
@@ -294,6 +322,38 @@ export function HeaderNavigationSection({
               </SettingsControlGroup>
             ))}
           </div>
+
+          <fieldset className='grid min-w-0 gap-4 border-t pt-4 md:grid-cols-2'>
+            <legend className='pr-2 text-sm font-medium'>
+              {t('Custom navigation link')}
+            </legend>
+            <FormField
+              control={form.control}
+              name='customLinkTitle'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Name')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='customLinkUrl'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('URL')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} inputMode='url' />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </fieldset>
         </SettingsForm>
       </Form>
     </SettingsSection>

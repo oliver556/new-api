@@ -58,6 +58,15 @@ function EmptyAboutState() {
               {t('https://github.com/QuantumNous/new-api')}
             </a>
           </p>
+          <p>
+            <a
+              href='/new-api-source.tar.gz'
+              download
+              className='text-primary hover:underline'
+            >
+              {t('Source code for this deployment')}
+            </a>
+          </p>
           <p className='text-muted-foreground'>
             <a
               href='https://github.com/QuantumNous/new-api'

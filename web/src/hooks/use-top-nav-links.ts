@@ -95,6 +95,15 @@ export function useTopNavLinks(): TopNavLink[] {
     }
   }
 
+  const customLink = modules.customLink
+  if (customLink) {
+    links.push({
+      title: customLink.title,
+      href: customLink.url,
+      external: true,
+    })
+  }
+
   // About
   if (modules?.about !== false) {
     links.push({ title: t('About'), href: '/about' })
